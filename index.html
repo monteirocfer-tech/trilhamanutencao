@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trilha de Onboarding — Engenharia de Manutenção</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; font-size: 14px; background: #f0f0eb; color: #222; }
+
+/* ===== Gate de senha ===== */
+#gate-screen { position: fixed; inset: 0; background: #12224a; display: flex; align-items: center; justify-content: center; z-index: 9999; }
+#gate-box { background: #fff; border-radius: 10px; padding: 32px 36px; width: 320px; text-align: center; }
+#gate-box h2 { font-size: 16px; color: #1a2e52; margin-bottom: 6px; }
+#gate-box p { font-size: 12px; color: #888; margin-bottom: 18px; }
+#gate-box input { width: 100%; padding: 10px 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; margin-bottom: 10px; }
+#gate-box button { width: 100%; padding: 10px; background: #1a2e52; color: #fff; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; }
+#gate-box button:hover { background: #24407a; }
+#gate-error { color: #c62828; font-size: 12px; margin-top: 8px; display: none; }
+#gate-note { font-size: 10px; color: #aaa; margin-top: 14px; line-height: 1.4; }
+
+/* ===== App ===== */
+#app { display: none; }
+.header { background: #1a2e52; color: #fff; padding: 16px 28px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.header h1 { font-size: 16px; font-weight: 600; }
+.header .sub { font-size: 11px; opacity: 0.7; margin-top: 3px; }
+.header-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.hbtn { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3); padding: 6px 12px; border-radius: 5px; font-size: 11px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.hbtn:hover { background: rgba(255,255,255,0.25); }
+#save-indicator { font-size: 10px; color: #8bc34a; opacity: 0; transition: opacity 0.3s; display: flex; align-items: center; gap: 4px; padding: 4px 0; }
+#save-indicator.show { opacity: 1; }
+
+.cargo-tabs { display: flex; background: #12224a; overflow-x: auto; }
+.cargo-tab { padding: 11px 16px; font-size: 12px; color: rgba(255,255,255,0.6); cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+.cargo-tab:hover { color: #fff; background: rgba(255,255,255,0.07); }
+.cargo-tab.active { color: #fff; border-bottom-color: #4fc3f7; background: rgba(255,255,255,0.1); font-weight: 600; }
+
+.section-tabs { display: flex; background: #fff; border-bottom: 1px solid #ddd; padding: 0 20px; overflow-x: auto; }
+.section-tab { padding: 10px 14px; font-size: 13px; color: #666; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+.section-tab:hover { color: #1a2e52; }
+.section-tab.active { color: #1a2e52; border-bottom-color: #1a2e52; font-weight: 600; }
+
+.content { padding: 18px 26px; max-width: 1180px; }
+.card { background: #fff; border-radius: 7px; border: 1px solid #e0e0e0; padding: 16px 20px; margin-bottom: 14px; }
+.card h2 { font-size: 13px; font-weight: 700; color: #1a2e52; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #eee; padding-bottom: 7px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.card h2 .muted { font-size: 10px; font-weight: 400; text-transform: none; color: #999; letter-spacing: 0; }
+
+.field-row { display: grid; grid-template-columns: 200px 1fr; gap: 10px; margin-bottom: 9px; align-items: start; }
+.field-label { font-size: 12px; color: #666; font-weight: 600; padding-top: 7px; }
+.fv { font-size: 13px; color: #222; border: 1px solid #e0e0e0; border-radius: 4px; padding: 6px 10px; min-height: 34px; background: #fff; outline: none; }
+.fv:focus { border-color: #4fc3f7; box-shadow: 0 0 0 2px rgba(79,195,247,0.2); }
+.fv.empty { background: #fff8e1; border-color: #ffe082; color: #aaa; font-style: italic; }
+.fv.empty:focus { background: #fff; color: #222; font-style: normal; border-color: #4fc3f7; }
+
+.entrega-item { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+.entrega-item .fv { flex: 1; }
+.gap-pill { font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 700; white-space: nowrap; margin-top: 7px; }
+.gap-pill.has { background: #e8f5e9; color: #1b5e20; }
+.gap-pill.none { background: #ffebee; color: #c62828; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { background: #1a2e52; color: #fff; padding: 8px 10px; text-align: left; font-size: 11px; font-weight: 600; }
+td { padding: 7px 10px; border-bottom: 1px solid #eee; vertical-align: top; }
+td[contenteditable="true"] { outline: none; cursor: text; }
+td[contenteditable="true"]:focus { background: #f0f7ff; box-shadow: inset 0 0 0 2px #4fc3f7; }
+tr:hover td { background: #fafafa; }
+tr:hover td[contenteditable="true"]:focus { background: #f0f7ff; }
+.empty-td { color: #bbb; font-style: italic; }
+select.cell-select { font-size: 12px; padding: 3px 4px; border: 1px solid #ddd; border-radius: 4px; background: #fff; }
+input.cell-input { font-size: 12px; padding: 3px 6px; border: 1px solid #ddd; border-radius: 4px; width: 100%; }
+input.cell-num { font-size: 12px; padding: 3px 6px; border: 1px solid #ddd; border-radius: 4px; width: 55px; }
+
+.badge { display: inline-block; padding: 2px 9px; border-radius: 11px; font-size: 11px; font-weight: 700; }
+.b-alta { background: #ffebee; color: #c62828; }
+.b-media { background: #fff8e1; color: #e65100; }
+.b-baixa { background: #e8f5e9; color: #2e7d32; }
+.b-sim { background: #e8f5e9; color: #1b5e20; }
+.b-nao { background: #f3e5f5; color: #6a1b9a; }
+
+.notice { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; border-radius: 0 5px 5px 0; margin-bottom: 14px; font-size: 12px; color: #0d47a1; line-height: 1.5; }
+.notice.warn { background: #fff8e1; border-left-color: #f57f17; color: #6d4c00; }
+
+.source-tag { display: inline-block; font-size: 9px; padding: 1px 6px; border-radius: 3px; margin-left: 3px; font-weight: 700; vertical-align: middle; cursor: help; }
+.src-doc { background: #e8f5e9; color: #1b5e20; border: 1px solid #a5d6a7; }
+.src-ref { background: #e3f2fd; color: #0d47a1; border: 1px solid #90caf9; }
+.src-ia { background: #fff8e1; color: #e65100; border: 1px solid #ffcc80; }
+
+.nivel-bar { display: flex; gap: 3px; align-items: center; }
+.ndot { width: 12px; height: 12px; border-radius: 50%; background: #e0e0e0; }
+.ndot.on { background: #1a2e52; }
+
+.add-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 13px; background: #f0f7ff; border: 1px dashed #90caf9; border-radius: 5px; color: #1565c0; font-size: 12px; font-weight: 600; cursor: pointer; }
+.add-btn:hover { background: #e3f2fd; border-color: #1976d2; }
+.del-btn { color: #ccc; cursor: pointer; font-size: 16px; padding: 0 4px; border: none; background: none; }
+.del-btn:hover { color: #e53935; }
+
+.legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; font-size: 11px; align-items: center; background: #fafafa; border: 1px solid #eee; padding: 8px 12px; border-radius: 6px; }
+.legend-item { display: flex; align-items: center; gap: 4px; }
+
+.derived-flag { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: #888; background: #f5f5f0; padding: 3px 9px; border-radius: 4px; margin-bottom: 10px; }
+
+.print-only { display: none; }
+
+@media print {
+  #gate-screen { display: none !important; }
+  #app { display: block !important; }
+  .cargo-tabs, .section-tabs, .header-btns, #save-indicator, .add-btn, .del-btn { display: none !important; }
+  body { background: #fff; }
+  .card { border: 1px solid #ccc; break-inside: avoid; }
+  .content { max-width: 100%; padding: 10px; }
+  .print-only { display: block; }
+  .screen-only-content { display: none !important; }
+  .print-cargo-block { break-before: page; }
+  .print-cargo-block:first-child { break-before: avoid; }
+}
+</style>
+</head>
+<body>
+
+<div id="gate-screen">
+  <div id="gate-box">
+    <h2>Trilha de Onboarding — Manutenção</h2>
+    <p>Acesso restrito à equipe de gestão. Digite a senha para continuar.</p>
+    <input type="password" id="gate-pass" placeholder="Senha" onkeydown="if(event.key==='Enter')checkPassword()">
+    <button onclick="checkPassword()">Entrar</button>
+    <div id="gate-error">Senha incorreta. Tente novamente.</div>
+    <div id="gate-note">Proteção simples para evitar acesso casual — não substitui controle de acesso real. A senha está visível a quem inspecionar o código-fonte da página.</div>
+  </div>
+</div>
+
+<div id="app">
+
+<div class="header">
+  <div>
+    <h1>Trilha de Onboarding e Capacitação — Engenharia de Manutenção</h1>
+    <div class="sub">Manutenção Corporativa · Confiabilidade · Diretoria de Operações Industrial — fonte única: Matriz Mestre</div>
+  </div>
+  <div class="header-btns">
+    <span id="save-indicator">✓ salvo</span>
+    <button class="hbtn" onclick="toggleLegend()">Legenda de fontes</button>
+    <button class="hbtn" onclick="exportJSON()">Exportar dados (.json)</button>
+    <button class="hbtn" onclick="document.getElementById('import-file').click()">Importar dados</button>
+    <input type="file" id="import-file" accept=".json" style="display:none" onchange="importJSON(event)">
+    <button class="hbtn" onclick="printAll()">Imprimir / PDF (todos os cargos)</button>
+    <button class="hbtn" onclick="resetAllData()">Restaurar padrão</button>
+  </div>
+</div>
+
+<div class="cargo-tabs screen-only-content" id="cargo-tabs"></div>
+<div class="section-tabs screen-only-content" id="section-tabs">
+  <div class="section-tab active" onclick="selectSection(0)">1 · Diagnóstico</div>
+  <div class="section-tab" onclick="selectSection(1)">2 · Matriz Mestre</div>
+  <div class="section-tab" onclick="selectSection(2)">3 · Trilha (view)</div>
+  <div class="section-tab" onclick="selectSection(3)">4 · Ramp-Up (view)</div>
+  <div class="section-tab" onclick="selectSection(4)">5 · Prontidão (view)</div>
+</div>
+
+<div class="content screen-only-content" id="main-content"></div>
+<div class="content print-only" id="print-content"></div>
+
+</div>
+<script>
+const TRANSVERSAIS = [{"nome": "ITC: Integração Geral de SSO", "tipo": "Conhecimento", "categoria": "Transversal corporativo", "prioridade": "Alta", "prazo_dias": 7, "formato": "Presencial/Online", "carga": "—", "obrigatorio": true, "responsavel": "RH/T&D", "evidencia": "Certificado de integração", "esperado": 4, "acao": "", "fonte": "ref", "vinculo": null}, {"nome": "ITC: Missão, Visão e Valores", "tipo": "Conhecimento", "categoria": "Transversal corporativo", "prioridade": "Alta", "prazo_dias": 7, "formato": "Presencial/Online", "carga": "—", "obrigatorio": true, "responsavel": "RH/T&D", "evidencia": "Checklist de integração assinado", "esperado": 3, "acao": "", "fonte": "ref", "vinculo": null}, {"nome": "ITC: IMS — Integração Geral", "tipo": "Conhecimento", "categoria": "Transversal corporativo", "prioridade": "Alta", "prazo_dias": 7, "formato": "Presencial/Online", "carga": "—", "obrigatorio": true, "responsavel": "RH/T&D", "evidencia": "Certificado", "esperado": 3, "acao": "", "fonte": "ref", "vinculo": null}, {"nome": "Trabalho em altura — NR-35", "tipo": "Conhecimento", "categoria": "Segurança/NR", "prioridade": "Alta", "prazo_dias": 7, "formato": "Presencial", "carga": "8h", "obrigatorio": true, "responsavel": "RH/T&D", "evidencia": "Certificado válido (bienal)", "esperado": 4, "acao": "Treinamento presencial — Ministério do Trabalho, provedor externo", "fonte": "ref", "vinculo": null}, {"nome": "Espaço confinado (Usuário) — NR-33", "tipo": "Conhecimento", "categoria": "Segurança/NR", "prioridade": "Alta", "prazo_dias": 7, "formato": "Presencial", "carga": "16h", "obrigatorio": true, "responsavel": "RH/T&D", "evidencia": "Certificado válido (anual)", "esperado": 4, "acao": "Treinamento presencial — Ministério do Trabalho, provedor externo", "fonte": "ref", "vinculo": null}, {"nome": "Trabalho a quente (solda e maçarico)", "tipo": "Conhecimento", "categoria": "Segurança/NR", "prioridade": "Alta", "prazo_dias": 14, "formato": "Presencial", "carga": "8h", "obrigatorio": true, "responsavel": "RH/T&D", "evidencia": "Certificado válido (bienal)", "esperado": 4, "acao": "Treinamento presencial — provedor externo", "fonte": "ref", "vinculo": null}, {"nome": "ITC SSO: Energia Zero", "tipo": "Habilidade", "categoria": "Segurança/NR", "prioridade": "Alta", "prazo_dias": 7, "formato": "Presencial", "carga": "4h", "obrigatorio": true, "responsavel": "RH/T&D", "evidencia": "Certificado interno (bienal)", "esperado": 4, "acao": "Treinamento interno bloqueio/etiquetagem", "fonte": "ref", "vinculo": null}, {"nome": "ITC SSO: Liberador APT/PTE", "tipo": "Habilidade", "categoria": "Segurança/NR", "prioridade": "Alta", "prazo_dias": 7, "formato": "Presencial", "carga": "4h", "obrigatorio": true, "responsavel": "RH/T&D", "evidencia": "Certificado interno (bienal)", "esperado": 4, "acao": "Treinamento interno", "fonte": "ref", "vinculo": null}];
+
+const CARGOS = [{"nome": "Engenheiro de Planejamento", "gerencia": "Manutenção Corporativa", "area": "Confiabilidade", "gestor": "Gerente de Manutenção", "missao": {"v": "Atuar como referência técnica corporativa em Planejamento e Programação de Manutenção, garantindo a padronização, governança e integração dos processos de planejamento entre as unidades operacionais, com foco em previsibilidade operacional, confiabilidade dos ativos, aderência ao plano e otimização de custos. Conduzir a elaboração e gestão do plano de manutenção de 52 semanas, planejamento M+1 e programações S+2.", "src": "doc"}, "formacao": {"v": "Eng. Mecânica / Produção · MBA em Engenharia de Manutenção / Confiabilidade", "src": "doc"}, "experiencia": {"v": "Entre 3 e 5 anos", "src": "doc"}, "stakeholders": {"v": "PCM das plantas; Gerente de Manutenção; Engenharia de Confiabilidade; Suprimentos; Operação das unidades fabris", "src": "ia"}, "erros_comuns": {"v": "Padronizar processos sem validar a realidade operacional de cada planta; subestimar o tempo de adaptação ao SAP PM; não envolver o PCM local nas decisões de planejamento, gerando resistência.", "src": "ia"}, "resultado6m": {"v": "Padronizar os processos corporativos de P&P nas unidades-piloto, implantar o plano de manutenção de 52 semanas e atingir ≥80% de aderência à programação semanal.", "src": "ia"}, "entregas": {"v": "1) Plano anual de manutenção (52 semanas) consolidado e aprovado;\n2) ≥80% de aderência ao planejamento/programação semanal;\n3) ≥95% dos planos preventivos padronizados e cadastrados no CMMS/EAM.", "src": "ia"}, "aceleradores": {"v": "1) Mentoria com engenheiro sênior de PCM por 60 dias;\n2) Treinamento prático em SAP PM com equipe de planejamento;\n3) Visita técnica a 2 plantas para entendimento do processo produtivo.", "src": "ia"}, "prontidao_criterio": {"v": "Atingir ≥80% de aderência ao planejamento; plano 52 semanas aprovado; backlog atualizado no SAP PM; validação pelo gestor.", "src": "ia"}, "conhecimentos": {"v": "SAP PM / CMMS / EAM; Planejamento e Programação de Manutenção (P&S); Backlog management; Ferramentas de BI e análise de dados; TPM; Normas NR-35, NR-33; Indicadores (MTBF, MTTR, Disponibilidade, OEE).", "src": "doc"}, "habilidades": {"v": "Análise de falhas (RCA/FMEA); Gestão de indicadores; Integração sistêmica SAP PM; Planejamento de recursos e materiais; Comunicação técnica; Gestão de contratos; Leitura de P&IDs.", "src": "doc"}, "experiencias_prat": {"v": "Acompanhar 1 ciclo completo de programação S+2 e M+1; integrar-se com a equipe de PCM das plantas; conduzir análise de backlog com recomendações de priorização.", "src": "ia"}, "itens": [{"nome": "SAP PM / CMMS / EAM", "tipo": "Conhecimento", "categoria": "Sistema/Ferramenta", "prioridade": "Alta", "prazo_dias": 30, "formato": "Treinamento prático + e-learning", "carga": "16h", "obrigatorio": true, "responsavel": "RH/T&D", "evidencia": "Certificado + acompanhamento do planejador por 30 dias", "esperado": 4, "acao": "Treinamento SAP PM (16h) na semana 1 + acompanhamento do planejador por 30 dias", "fonte": "ia", "vinculo": "entrega1"}, {"nome": "Planejamento e Programação (M+1 / S+2 / 52 semanas)", "tipo": "Habilidade", "categoria": "Técnico-específico", "prioridade": "Alta", "prazo_dias": 45, "formato": "Job rotation com PCM", "carga": "1 semana", "obrigatorio": true, "responsavel": "PCM + Mentor", "evidencia": "1 programação semanal elaborada e validada", "esperado": 4, "acao": "Job rotation com PCM (1 semana) entre dias 30–45 + mentoria semanal", "fonte": "ia", "vinculo": "entrega2"}, {"nome": "Gestão de Backlog", "tipo": "Habilidade", "categoria": "Técnico-específico", "prioridade": "Alta", "prazo_dias": 60, "formato": "Workshop interno + OTJ", "carga": "8h", "obrigatorio": true, "responsavel": "Gestor", "evidencia": "Análise de backlog apresentada ao gestor", "esperado": 4, "acao": "Workshop interno de backlog management + análise prática com gestor", "fonte": "ia", "vinculo": "entrega3"}, {"nome": "Indicadores MTBF / MTTR / Disponibilidade / OEE", "tipo": "Conhecimento", "categoria": "Técnico-específico", "prioridade": "Média", "prazo_dias": 60, "formato": "Dashboard + reuniões semanais", "carga": "—", "obrigatorio": false, "responsavel": "Gestor", "evidencia": "Indicadores apresentados ao gestor", "esperado": 3, "acao": "Onboarding no dashboard + reuniões semanais de indicadores com gestor", "fonte": "ia", "vinculo": null}, {"nome": "Power BI / Ferramentas de BI", "tipo": "Conhecimento", "categoria": "Sistema/Ferramenta", "prioridade": "Média", "prazo_dias": 60, "formato": "E-learning + OTJ", "carga": "8h", "obrigatorio": false, "responsavel": "RH/T&D", "evidencia": "Painel construído", "esperado": 3, "acao": "E-learning Power BI + acompanhamento de construção de painéis", "fonte": "ia", "vinculo": null}, {"nome": "Processo Produtivo Cimenteiro", "tipo": "Conhecimento", "categoria": "Técnico-específico", "prioridade": "Média", "prazo_dias": 60, "formato": "Visita técnica + material interno", "carga": "16h", "obrigatorio": true, "responsavel": "Gestor", "evidencia": "Relatório de visita técnica", "esperado": 3, "acao": "Visita técnica a 2 plantas + material interno", "fonte": "ia", "vinculo": "acelerador3"}, {"nome": "Foco em Segurança e Excelência Operacional", "tipo": "Comportamental", "categoria": "Comportamental", "prioridade": "Alta", "prazo_dias": 90, "formato": "OTJ", "carga": "—", "obrigatorio": false, "responsavel": "Gestor", "evidencia": "Avaliação do gestor", "esperado": 4, "acao": "", "fonte": "doc", "vinculo": null}, {"nome": "Relacionamento Interpessoal e Trabalho em Equipe", "tipo": "Comportamental", "categoria": "Comportamental", "prioridade": "Média", "prazo_dias": 90, "formato": "OTJ", "carga": "—", "obrigatorio": false, "responsavel": "Gestor", "evidencia": "Avaliação do gestor", "esperado": 4, "acao": "", "fonte": "doc", "vinculo": null}, {"nome": "Comunicação oral e escrita", "tipo": "Comportamental", "categoria": "Comportamental", "prioridade": "Média", "prazo_dias": 90, "formato": "OTJ", "carga": "—", "obrigatorio": false, "responsavel": "Gestor", "evidencia": "Avaliação do gestor", "esperado": 4, "acao": "", "fonte": "doc", "vinculo": null}], "prontidao_extra": []}, {"nome": "Engenheiro de Planejamento — Grandes Paradas", "gerencia": "Manutenção Corporativa", "area": "Confiabilidade", "gestor": "Gerente de Manutenção", "missao": {"v": "Atuar como referência técnica corporativa em Planejamento de Manutenção com foco em Grandes Paradas (Shutdowns e Turnarounds), assegurando a definição, padronização e governança das metodologias de planejamento, integrando escopo, cronograma, recursos, custos, riscos e segurança, com impacto direto na confiabilidade, disponibilidade e integridade dos ativos industriais.", "src": "doc"}, "formacao": {"v": "Eng. Mecânica / Produção · MBA em Engenharia de Manutenção / Confiabilidade", "src": "doc"}, "experiencia": {"v": "Entre 3 e 5 anos, com experiência específica em planejamento de Grandes Paradas / Shutdowns", "src": "doc"}, "stakeholders": {"v": "Suprimentos e Contratos; Engenharia e Projetos; Operação das unidades; Empresas contratadas (andaimes, guindastes, mão de obra); Gerente de Manutenção", "src": "ia"}, "erros_comuns": {"v": "Não congelar o escopo no prazo definido (scope freeze tardio); subestimar lead time de materiais críticos; não validar o Master Plan com a Operação antes de aprovar o cronograma.", "src": "ia"}, "resultado6m": {"v": "Estruturar metodologia corporativa de Grandes Paradas, elaborar Master Plan de ao menos 1 parada e atingir ≥95% de aderência à curva S.", "src": "ia"}, "entregas": {"v": "1) Metodologia corporativa de GP formalizada e aprovada;\n2) Master Plan de ao menos 1 grande parada elaborado (WBS, CPM, cronograma);\n3) ≥98% dos materiais críticos disponíveis antes do início da execução.", "src": "ia"}, "aceleradores": {"v": "1) Mentoria com especialista sênior em GP por 90 dias;\n2) Imersão na execução de uma grande parada em uma das unidades;\n3) Treinamento em Primavera P6.", "src": "ia"}, "prontidao_criterio": {"v": "Metodologia de GP documentada e aprovada; Master Plan de parada real elaborado; 100% dos checkpoints de scope freeze cumpridos; validação pelo gestor.", "src": "ia"}, "conhecimentos": {"v": "SAP PM / CMMS / EAM; Primavera P6 / MS Project; Metodologia de Grandes Paradas (Shutdown/Turnaround); WBS, CPM, Curva S; Scope freeze; Planejamento de recursos (MO, contratos, andaimes, guindastes); NR-35, NR-33, NR-13; BI e análise de dados.", "src": "doc"}, "habilidades": {"v": "Construção e controle de Master Plan; Análise de caminho crítico (CPM); Gestão de contratos e fornecedores; Comunicação técnica com múltiplas áreas; Gerenciamento de riscos operacionais.", "src": "doc"}, "experiencias_prat": {"v": "Participar do planejamento completo de ao menos 1 grande parada (da definição de escopo à execução); integrar-se com Suprimentos para planejamento de materiais críticos.", "src": "ia"}, "itens": [{"nome": "SAP PM / CMMS / EAM", "tipo": "Conhecimento", "categoria": "Sistema/Ferramenta", "prioridade": "Alta", "prazo_dias": 30, "formato": "Treinamento prático", "carga": "16h", "obrigatorio": true, "responsavel": "RH/T&D", "evidencia": "Certificado", "esperado": 4, "acao": "Treinamento SAP PM (16h) + acompanhamento do planejador por 30 dias", "fonte": "ia", "vinculo": null}, {"nome": "Primavera P6 / MS Project", "tipo": "Conhecimento", "categoria": "Sistema/Ferramenta", "prioridade": "Alta", "prazo_dias": 45, "formato": "Treinamento presencial/online", "carga": "24h", "obrigatorio": true, "responsavel": "RH/T&D", "evidencia": "1 cronograma real elaborado", "esperado": 5, "acao": "Treinamento Primavera P6 (16–24h) + elaboração prática de 1 cronograma real de GP", "fonte": "ia", "vinculo": "acelerador3"}, {"nome": "Metodologia de Grandes Paradas (Shutdown/Turnaround)", "tipo": "Conhecimento", "categoria": "Técnico-específico", "prioridade": "Alta", "prazo_dias": 60, "formato": "Workshop + mentoria", "carga": "16h", "obrigatorio": true, "responsavel": "Mentor sênior", "evidencia": "Avaliação do mentor", "esperado": 5, "acao": "Mentoria com especialista sênior + imersão em 1 GP real", "fonte": "ia", "vinculo": "entrega1"}, {"nome": "WBS / CPM / Curva S", "tipo": "Habilidade", "categoria": "Técnico-específico", "prioridade": "Alta", "prazo_dias": 60, "formato": "Workshop + OTJ", "carga": "16h", "obrigatorio": true, "responsavel": "Mentor sênior", "evidencia": "1 WBS e cronograma macro validado", "esperado": 4, "acao": "Workshop interno GP + elaboração de WBS e cronograma de GP real", "fonte": "ia", "vinculo": "entrega2"}, {"nome": "Gestão de Escopo (Scope Freeze)", "tipo": "Habilidade", "categoria": "Técnico-específico", "prioridade": "Alta", "prazo_dias": 60, "formato": "Workshop + prática", "carga": "—", "obrigatorio": true, "responsavel": "Mentor sênior", "evidencia": "Checkpoint de scope freeze cumprido", "esperado": 4, "acao": "Workshop metodologia GP + prática com mentor", "fonte": "ia", "vinculo": "prontidao"}, {"nome": "Planejamento de Recursos e Contratos", "tipo": "Habilidade", "categoria": "Técnico-específico", "prioridade": "Média", "prazo_dias": 90, "formato": "Integração com Suprimentos", "carga": "—", "obrigatorio": false, "responsavel": "Suprimentos", "evidencia": "Plano de recursos elaborado", "esperado": 3, "acao": "Integração com área de Suprimentos e Contratos", "fonte": "ia", "vinculo": "entrega3"}, {"nome": "NR-35 / NR-33 / NR-13 — Segurança em GP", "tipo": "Conhecimento", "categoria": "Segurança/NR", "prioridade": "Alta", "prazo_dias": 14, "formato": "Presencial", "carga": "—", "obrigatorio": true, "responsavel": "RH/T&D", "evidencia": "Certificados válidos", "esperado": 4, "acao": "Treinamentos presenciais semana 1-2", "fonte": "ref", "vinculo": null}, {"nome": "Foco em Segurança e Excelência Operacional", "tipo": "Comportamental", "categoria": "Comportamental", "prioridade": "Alta", "prazo_dias": 90, "formato": "OTJ", "carga": "—", "obrigatorio": false, "responsavel": "Gestor", "evidencia": "Avaliação do gestor", "esperado": 5, "acao": "", "fonte": "doc", "vinculo": null}, {"nome": "Comunicação e Gestão de Stakeholders", "tipo": "Comportamental", "categoria": "Comportamental", "prioridade": "Média", "prazo_dias": 90, "formato": "OTJ", "carga": "—", "obrigatorio": false, "responsavel": "Gestor", "evidencia": "Avaliação do gestor", "esperado": 4, "acao": "", "fonte": "doc", "vinculo": null}], "prontidao_extra": []}, {"nome": "Especialista em Manutenção Preditiva", "gerencia": "Manutenção Corporativa", "area": "Confiabilidade", "gestor": "Gerente de Manutenção", "missao": {"v": "Atuar como especialista técnico em Manutenção Preditiva e Monitoramento Online, garantindo a implantação, sustentação e padronização de sistemas e métodos de confiabilidade, por meio da análise avançada de condição, diagnóstico preciso de falhas e aplicação estruturada dos sistemas SKF (Aptitude, Observe, SAN, MHV e monitoramento online), em conformidade com ISO 17359, ISO 18436 e ISO 55000.", "src": "doc"}, "formacao": {"v": "Eng. Mecânica / Elétrica / Produção · MBA em Engenharia de Manutenção / Confiabilidade", "src": "doc"}, "experiencia": {"v": "Entre 3 e 5 anos com atuação em manutenção preditiva (vibração, termografia, análise de óleo, ultrassom)", "src": "doc"}, "stakeholders": {"v": "Engenharia de Confiabilidade; equipes de manutenção das plantas; fornecedor SKF; Gerente de Manutenção; Operação (para suporte em paradas)", "src": "ia"}, "erros_comuns": {"v": "Confiar no laudo automático do sistema sem validação de campo; não calibrar parâmetros de alarme para a realidade de cada ativo; demorar para devolver diagnóstico, perdendo a janela de intervenção.", "src": "ia"}, "resultado6m": {"v": "Implantar os programas corporativos de manutenção preditiva nas unidades priorizadas, padronizar os sistemas SKF e emitir laudos técnicos com autonomia.", "src": "ia"}, "entregas": {"v": "1) Padrões técnicos SKF (Aptitude, Observe, SAN, MHV) definidos e documentados;\n2) Plano de monitoramento por criticidade implantado nas unidades priorizadas;\n3) Laudos técnicos emitidos conforme prazos acordados.", "src": "ia"}, "aceleradores": {"v": "1) Mentoria com especialista sênior em preditiva por 90 dias;\n2) Treinamento nas ferramentas SKF (Aptitude, Observe);\n3) Visita técnica às plantas com maior maturidade em preditiva.", "src": "ia"}, "prontidao_criterio": {"v": "Padrões SKF documentados; diagnóstico de ativos críticos emitido dentro dos SLAs; plano de monitoramento implantado; capacitação de 1 equipe local realizada.", "src": "ia"}, "conhecimentos": {"v": "Técnicas preditivas: análise de vibração, termografia, análise de óleo, ultrassom, emissão acústica; Sistemas SKF (Aptitude, Observe, SAN, MHV); ISO 17359, ISO 18436, ISO 55000; SAP PM / CMMS; RCA / FMEA / RCM; Indicadores de confiabilidade; Processo produtivo cimenteiro.", "src": "doc"}, "habilidades": {"v": "Diagnóstico avançado de falhas em ativos rotativos; Emissão de laudos técnicos; Definição de parâmetros de alarme e limites de severidade; Análise de tendências de degradação; Capacitação de equipes locais.", "src": "doc"}, "experiencias_prat": {"v": "Acompanhar rotina de coleta de dados preditivos nas plantas; executar diagnóstico de ao menos 3 ativos críticos; participar de ao menos 1 parada programada com suporte técnico preditivo.", "src": "ia"}, "itens": [{"nome": "SAP PM / CMMS", "tipo": "Conhecimento", "categoria": "Sistema/Ferramenta", "prioridade": "Média", "prazo_dias": 30, "formato": "Treinamento prático", "carga": "16h", "obrigatorio": true, "responsavel": "RH/T&D", "evidencia": "Certificado", "esperado": 3, "acao": "Treinamento SAP PM (16h) + integração com equipe PCM", "fonte": "doc", "vinculo": null}, {"nome": "ISO 17359 / ISO 18436 / ISO 55000", "tipo": "Conhecimento", "categoria": "Técnico-específico", "prioridade": "Alta", "prazo_dias": 30, "formato": "E-learning + workshop", "carga": "8h", "obrigatorio": true, "responsavel": "RH/T&D", "evidencia": "Resumo escrito das normas", "esperado": 4, "acao": "E-learning + workshop de normas + aplicação prática", "fonte": "doc", "vinculo": null}, {"nome": "Análise de Vibração — SKF Aptitude / SAN", "tipo": "Habilidade", "categoria": "Sistema/Ferramenta", "prioridade": "Alta", "prazo_dias": 60, "formato": "Treinamento fornecedor + OTJ", "carga": "24h", "obrigatorio": true, "responsavel": "Fornecedor SKF", "evidencia": "Certificado SKF + rota de coleta executada", "esperado": 5, "acao": "Treinamento SKF Aptitude + prática em campo com mentor (30 dias)", "fonte": "doc", "vinculo": "entrega1"}, {"nome": "SKF Observe e MHV — Monitoramento Online", "tipo": "Habilidade", "categoria": "Sistema/Ferramenta", "prioridade": "Alta", "prazo_dias": 90, "formato": "Treinamento fornecedor", "carga": "8h", "obrigatorio": true, "responsavel": "Fornecedor SKF", "evidencia": "Certificado SKF", "esperado": 4, "acao": "Treinamento SKF Observe e MHV (fornecedor)", "fonte": "doc", "vinculo": "entrega1"}, {"nome": "Termografia / Análise de Óleo / Ultrassom", "tipo": "Habilidade", "categoria": "Técnico-específico", "prioridade": "Alta", "prazo_dias": 90, "formato": "Presencial + OTJ", "carga": "32h", "obrigatorio": false, "responsavel": "Mentor sênior", "evidencia": "Diagnóstico de 3 ativos", "esperado": 4, "acao": "Treinamentos específicos por técnica + OTJ nas plantas", "fonte": "ia", "vinculo": "experiencia_pratica"}, {"nome": "RCA / FMEA / RCM — Análise de Falhas", "tipo": "Habilidade", "categoria": "Técnico-específico", "prioridade": "Alta", "prazo_dias": 90, "formato": "Workshop presencial", "carga": "8h", "obrigatorio": true, "responsavel": "RH/T&D", "evidencia": "1 RCA real conduzido", "esperado": 4, "acao": "Workshop RCA/FMEA (8h) + condução de 1 RCA real com mentor", "fonte": "doc", "vinculo": null}, {"nome": "Diagnóstico e Emissão de Laudos Técnicos", "tipo": "Habilidade", "categoria": "Técnico-específico", "prioridade": "Alta", "prazo_dias": 90, "formato": "Prática supervisionada", "carga": "—", "obrigatorio": true, "responsavel": "Mentor sênior", "evidencia": "3 laudos emitidos e validados", "esperado": 5, "acao": "Prática supervisionada: 3 laudos emitidos com validação do mentor", "fonte": "ia", "vinculo": "entrega3"}, {"nome": "NR-35 / NR-33 — Segurança em campo", "tipo": "Conhecimento", "categoria": "Segurança/NR", "prioridade": "Alta", "prazo_dias": 14, "formato": "Presencial", "carga": "—", "obrigatorio": true, "responsavel": "RH/T&D", "evidencia": "Certificados válidos", "esperado": 4, "acao": "Treinamentos presenciais semana 1-2", "fonte": "ref", "vinculo": null}, {"nome": "Foco em Segurança e Excelência Operacional", "tipo": "Comportamental", "categoria": "Comportamental", "prioridade": "Alta", "prazo_dias": 90, "formato": "OTJ", "carga": "—", "obrigatorio": false, "responsavel": "Gestor", "evidencia": "Avaliação do gestor", "esperado": 5, "acao": "", "fonte": "doc", "vinculo": null}, {"nome": "Comunicação Técnica e Capacitação de Equipes", "tipo": "Comportamental", "categoria": "Comportamental", "prioridade": "Média", "prazo_dias": 150, "formato": "OTJ", "carga": "—", "obrigatorio": false, "responsavel": "Gestor", "evidencia": "1 equipe local treinada", "esperado": 4, "acao": "", "fonte": "doc", "vinculo": "prontidao"}], "prontidao_extra": []}, {"nome": "Especialista em Manutenção Seletiva e Prescritiva", "gerencia": "Manutenção Corporativa", "area": "Confiabilidade", "gestor": "Gerente de Manutenção", "missao": {"v": "Atuar como Especialista em Manutenção Seletiva e Prescritiva, sendo referência técnica corporativa na definição de estratégias, padronização, controles e tomada de decisão baseada em dados, assegurando a integridade, confiabilidade, disponibilidade e custo ótimo do ciclo de vida dos ativos industriais críticos. Atuar fortemente no acompanhamento de desgaste, planejamento de intervenções, gestão de peças estratégicas, suporte a contratos corporativos e integração com Suprimentos.", "src": "doc"}, "formacao": {"v": "Eng. Mecânica / Produção · MBA em Engenharia de Manutenção / Confiabilidade", "src": "doc"}, "experiencia": {"v": "Entre 3 e 5 anos com atuação em manutenção seletiva, análise de desgaste e gestão de componentes", "src": "doc"}, "stakeholders": {"v": "Suprimentos (gestão de peças estratégicas); Engenharia de Confiabilidade; equipes de manutenção das plantas; Gerente de Manutenção", "src": "ia"}, "erros_comuns": {"v": "Decidir substituição de componente sem dado histórico suficiente; não envolver Suprimentos com antecedência no planejamento de peças críticas; tratar manutenção seletiva como sinônimo de preditiva (são complementares, não substitutos).", "src": "ia"}, "resultado6m": {"v": "Implantar padrões corporativos de manutenção seletiva, estruturar portfólio de peças estratégicas e suportar ao menos 1 parada programada com decisões baseadas em condição e risco.", "src": "ia"}, "entregas": {"v": "1) Padrões técnicos corporativos de manutenção seletiva implantados em ao menos 2 unidades;\n2) Portfólio de peças e componentes estratégicos estruturado e validado;\n3) Modelos de manutenção prescritiva desenvolvidos para ativos críticos prioritários.", "src": "ia"}, "aceleradores": {"v": "1) Mentoria com especialista sênior em manutenção seletiva por 90 dias;\n2) Visita técnica às unidades com maior maturidade em manutenção seletiva;\n3) Workshop de RCM/FMEA aplicado.", "src": "ia"}, "prontidao_criterio": {"v": "Padrões de manutenção seletiva implantados; portfólio de peças estratégicas estruturado; modelos prescritivos desenvolvidos; suporte a parada realizado com autonomia.", "src": "ia"}, "conhecimentos": {"v": "Manutenção seletiva e prescritiva; Análise de desgaste e vida útil residual; Gestão de peças e componentes estratégicos; RCA, FMEA, RCM; SAP PM / CMMS; Integração com Suprimentos (lead time, criticidade); Indicadores de confiabilidade e custos; Processo produtivo cimenteiro.", "src": "doc"}, "habilidades": {"v": "Análise de condição e diagnóstico de falhas; Emissão de laudos e recomendações; Desenvolvimento de modelos prescritivos; Definição do momento ótimo de intervenção; Gestão de risco operacional; Capacitação de equipes locais.", "src": "doc"}, "experiencias_prat": {"v": "Acompanhar análise de desgaste de ao menos 3 componentes críticos; participar de 1 parada programada com decisões seletivas; estruturar portfólio de peças estratégicas de 1 área.", "src": "ia"}, "itens": [{"nome": "Manutenção Seletiva e Prescritiva (conceitos e aplicação)", "tipo": "Conhecimento", "categoria": "Técnico-específico", "prioridade": "Alta", "prazo_dias": 45, "formato": "Mentoria + workshop interno", "carga": "16h", "obrigatorio": true, "responsavel": "Mentor sênior", "evidencia": "Avaliação do mentor", "esperado": 5, "acao": "Mentoria + workshop interno + OTJ nas plantas", "fonte": "ia", "vinculo": "entrega1"}, {"nome": "Análise de Desgaste e Vida Útil Residual", "tipo": "Habilidade", "categoria": "Técnico-específico", "prioridade": "Alta", "prazo_dias": 60, "formato": "Prática supervisionada", "carga": "20h", "obrigatorio": true, "responsavel": "Mentor sênior", "evidencia": "Análise de 3 componentes documentada", "esperado": 4, "acao": "Prática supervisionada em campo: análise de 3 componentes críticos", "fonte": "ia", "vinculo": "experiencia_pratica"}, {"nome": "Gestão de Peças e Componentes Estratégicos", "tipo": "Habilidade", "categoria": "Técnico-específico", "prioridade": "Alta", "prazo_dias": 60, "formato": "OTJ + Suprimentos", "carga": "8h", "obrigatorio": true, "responsavel": "Suprimentos", "evidencia": "Portfólio estruturado", "esperado": 4, "acao": "Integração com Suprimentos + estruturação do portfólio de 1 área", "fonte": "doc", "vinculo": "entrega2"}, {"nome": "RCA / FMEA / RCM — Análise de Falhas", "tipo": "Habilidade", "categoria": "Técnico-específico", "prioridade": "Alta", "prazo_dias": 60, "formato": "Workshop presencial", "carga": "8h", "obrigatorio": true, "responsavel": "RH/T&D", "evidencia": "1 FMEA real conduzido", "esperado": 4, "acao": "Workshop RCA/FMEA (8h) + condução de 1 FMEA real com mentor", "fonte": "doc", "vinculo": "acelerador3"}, {"nome": "Modelos de Manutenção Prescritiva", "tipo": "Habilidade", "categoria": "Técnico-específico", "prioridade": "Alta", "prazo_dias": 90, "formato": "OTJ + mentoria", "carga": "20h", "obrigatorio": true, "responsavel": "Mentor sênior", "evidencia": "1 modelo prescritivo desenvolvido", "esperado": 4, "acao": "Desenvolvimento prático de 1 modelo prescritivo com mentor", "fonte": "doc", "vinculo": "entrega3"}, {"nome": "SAP PM / CMMS", "tipo": "Conhecimento", "categoria": "Sistema/Ferramenta", "prioridade": "Média", "prazo_dias": 30, "formato": "Treinamento prático", "carga": "16h", "obrigatorio": false, "responsavel": "RH/T&D", "evidencia": "Certificado", "esperado": 3, "acao": "Treinamento SAP PM (16h) + integração com equipe PCM", "fonte": "doc", "vinculo": null}, {"nome": "NR-35 / NR-33 — Segurança em campo", "tipo": "Conhecimento", "categoria": "Segurança/NR", "prioridade": "Alta", "prazo_dias": 14, "formato": "Presencial", "carga": "—", "obrigatorio": true, "responsavel": "RH/T&D", "evidencia": "Certificados válidos", "esperado": 4, "acao": "Treinamentos presenciais semana 1-2", "fonte": "ref", "vinculo": null}, {"nome": "Foco em Segurança e Excelência Operacional", "tipo": "Comportamental", "categoria": "Comportamental", "prioridade": "Alta", "prazo_dias": 90, "formato": "OTJ", "carga": "—", "obrigatorio": false, "responsavel": "Gestor", "evidencia": "Avaliação do gestor", "esperado": 5, "acao": "", "fonte": "doc", "vinculo": null}, {"nome": "Comunicação Técnica e Capacitação", "tipo": "Comportamental", "categoria": "Comportamental", "prioridade": "Média", "prazo_dias": 150, "formato": "OTJ", "carga": "—", "obrigatorio": false, "responsavel": "Gestor", "evidencia": "Avaliação do gestor", "esperado": 4, "acao": "", "fonte": "doc", "vinculo": null}], "prontidao_extra": []}, {"nome": "Especialista de Manutenção (SGM / PCM Corporativo)", "gerencia": "Manutenção Corporativa", "area": "Manutenção Administrativa", "gestor": "Gerente de Manutenção", "missao": {"v": "Definir, revisar e padronizar procedimentos corporativos de manutenção, assegurando alinhamento ao SGM (Sistema de Gestão de Manutenção), realizando governança dos planos no SAP PM, Controle Matricial de Custos e suporte técnico às áreas de Manutenção Seletiva, Preditiva e Engenharia de Confiabilidade. Definir, implantar e sustentar trilhas corporativas de capacitação técnica.", "src": "doc"}, "formacao": {"v": "Eng. Mecânica / Eletromecânica / Produção · Pós-graduação ou MBA em Manutenção Industrial", "src": "doc"}, "experiencia": {"v": "Entre 3 e 5 anos em gestão/planejamento de manutenção industrial com atuação corporativa", "src": "doc"}, "stakeholders": {"v": "Gerência de Manutenção Corporativa; PCM e Especialistas de Seletiva/Preditiva; RH/T&D; Gestores das unidades fabris auditadas", "src": "ia"}, "erros_comuns": {"v": "Tratar auditoria como fiscalização punitiva em vez de suporte à melhoria; não validar dados do Controle Matricial com os gestores locais antes de consolidar; padronizar procedimento sem testar em pelo menos 1 unidade piloto.", "src": "ia"}, "resultado6m": {"v": "Implantar e manter o Controle Matricial de Custos; realizar ao menos 1 auditoria técnica de manutenção preventiva; estruturar trilha corporativa de capacitação técnica.", "src": "ia"}, "entregas": {"v": "1) Controle Matricial de Custos implantado e atualizado mensalmente;\n2) Procedimentos corporativos de manutenção revisados e aprovados;\n3) Governança dos planos de manutenção no SAP PM auditada em ao menos 3 unidades.", "src": "ia"}, "aceleradores": {"v": "1) Mentoria com gerente de manutenção por 60 dias;\n2) Treinamento prático em SAP PM (revisão de planos);\n3) Acesso ao banco de dados de auditorias e procedimentos corporativos anteriores.", "src": "ia"}, "prontidao_criterio": {"v": "Controle Matricial de Custos operacional; 1 auditoria conduzida e relatório aprovado; trilha de capacitação estruturada; governança SAP PM em 3 unidades validada.", "src": "ia"}, "conhecimentos": {"v": "SAP PM / EAM / CMMS / SIGGA / DMS; SGM (Sistema de Gestão de Manutenção — pilares, maturidade, governança); Padronização de procedimentos técnicos; Controle Matricial de Custos; Auditoria técnica de manutenção preventiva; RCA, FMEA, RCM; Power BI; MS Project.", "src": "doc"}, "habilidades": {"v": "Auditoria técnica e análise de conformidade; Revisão e padronização de planos no SAP PM; Análise de custos de manutenção; Gestão de trilhas de capacitação; Suporte técnico a múltiplas unidades; Comunicação técnica com líderes e gestores.", "src": "doc"}, "experiencias_prat": {"v": "Participar de 1 ciclo completo de auditoria de manutenção preventiva; implantar o Controle Matricial em 1 unidade; revisar ao menos 10 planos de manutenção no SAP PM.", "src": "ia"}, "itens": [{"nome": "SAP PM / SIGGA / EAM / DMS", "tipo": "Conhecimento", "categoria": "Sistema/Ferramenta", "prioridade": "Alta", "prazo_dias": 30, "formato": "Treinamento prático + OTJ", "carga": "24h", "obrigatorio": true, "responsavel": "RH/T&D", "evidencia": "10 planos revisados e documentados", "esperado": 5, "acao": "Treinamento SAP PM (16h) + SIGGA/EAM + OTJ com equipe de planejamento", "fonte": "doc", "vinculo": "entrega3"}, {"nome": "SGM — Sistema de Gestão de Manutenção (pilares, maturidade, Curva S)", "tipo": "Conhecimento", "categoria": "Técnico-específico", "prioridade": "Alta", "prazo_dias": 45, "formato": "Workshop corporativo", "carga": "16h", "obrigatorio": true, "responsavel": "Gestor", "evidencia": "Resumo escrito do SGM", "esperado": 5, "acao": "Workshop SGM (pilares e maturidade) + Manual corporativo", "fonte": "doc", "vinculo": null}, {"nome": "Controle Matricial de Custos de Manutenção", "tipo": "Habilidade", "categoria": "Técnico-específico", "prioridade": "Alta", "prazo_dias": 60, "formato": "OTJ + mentoria", "carga": "16h", "obrigatorio": true, "responsavel": "Gestor", "evidencia": "Controle implantado em 1 unidade", "esperado": 5, "acao": "OTJ com gestor + implantação prática em 1 unidade", "fonte": "doc", "vinculo": "entrega1"}, {"nome": "Auditoria Técnica de Manutenção Preventiva", "tipo": "Habilidade", "categoria": "Técnico-específico", "prioridade": "Alta", "prazo_dias": 90, "formato": "Presencial + OTJ", "carga": "16h", "obrigatorio": true, "responsavel": "Gestor", "evidencia": "Relatório de 1 auditoria elaborado", "esperado": 4, "acao": "Participação em 1 auditoria como observador + condução supervisionada de 1 auditoria", "fonte": "doc", "vinculo": "experiencia_pratica"}, {"nome": "Padronização e Revisão de Planos no SAP PM", "tipo": "Habilidade", "categoria": "Técnico-específico", "prioridade": "Alta", "prazo_dias": 60, "formato": "OTJ", "carga": "—", "obrigatorio": true, "responsavel": "Gestor", "evidencia": "10 planos revisados com critérios de qualidade técnica", "esperado": 4, "acao": "OTJ: revisão de 10 planos com critérios de qualidade técnica", "fonte": "doc", "vinculo": "entrega2"}, {"nome": "Power BI / Análise de Dados", "tipo": "Conhecimento", "categoria": "Sistema/Ferramenta", "prioridade": "Média", "prazo_dias": 60, "formato": "E-learning + OTJ", "carga": "8h", "obrigatorio": false, "responsavel": "RH/T&D", "evidencia": "Dashboard configurado", "esperado": 3, "acao": "E-learning Power BI + dashboards corporativos", "fonte": "ia", "vinculo": null}, {"nome": "RCA / FMEA / RCM", "tipo": "Habilidade", "categoria": "Técnico-específico", "prioridade": "Média", "prazo_dias": 90, "formato": "Workshop presencial", "carga": "8h", "obrigatorio": false, "responsavel": "RH/T&D", "evidencia": "Suporte a 1 análise real", "esperado": 4, "acao": "Workshop RCA/FMEA (8h) + suporte a 1 análise real", "fonte": "doc", "vinculo": null}, {"nome": "Gestão de Trilhas de Capacitação Técnica", "tipo": "Habilidade", "categoria": "Técnico-específico", "prioridade": "Média", "prazo_dias": 120, "formato": "OTJ com RH/T&D", "carga": "8h", "obrigatorio": false, "responsavel": "RH/T&D", "evidencia": "Trilha de 1 cargo estruturada", "esperado": 4, "acao": "OTJ com RH/T&D + estruturação da trilha de 1 cargo", "fonte": "doc", "vinculo": "prontidao"}, {"nome": "NR-35 / NR-33 / NR-11 / NR-12 — Segurança", "tipo": "Conhecimento", "categoria": "Segurança/NR", "prioridade": "Alta", "prazo_dias": 14, "formato": "Presencial", "carga": "—", "obrigatorio": true, "responsavel": "RH/T&D", "evidencia": "Certificados válidos", "esperado": 4, "acao": "NR-35 (8h), NR-33 (16h) + NR-11, NR-12 conforme Planilha2", "fonte": "ref", "vinculo": null}, {"nome": "ITC IMS: OEE / Tratamento de Anomalia / PDCA / Ferramentas de Gestão", "tipo": "Conhecimento", "categoria": "Transversal corporativo", "prioridade": "Média", "prazo_dias": 90, "formato": "Online", "carga": "—", "obrigatorio": false, "responsavel": "RH/T&D", "evidencia": "Módulos concluídos", "esperado": 3, "acao": "Módulos ITC IMS listados na Planilha2 (1B) — Tratamento de Anomalia, PDCA, Scrum, Lean, 5W2H, Ishikawa, Pareto, Kaizen, Kanban", "fonte": "ref", "vinculo": null}, {"nome": "Foco em Segurança e Excelência Operacional", "tipo": "Comportamental", "categoria": "Comportamental", "prioridade": "Alta", "prazo_dias": 90, "formato": "OTJ", "carga": "—", "obrigatorio": false, "responsavel": "Gestor", "evidencia": "Avaliação do gestor", "esperado": 5, "acao": "", "fonte": "doc", "vinculo": null}], "prontidao_extra": []}];
+
+// ============================================================
+// CONFIGURAÇÃO — troque a senha aqui
+// ============================================================
+const APP_PASSWORD = "manutencao2026";
+const STORAGE_KEY = "trilha_onboarding_manutencao_v2";
+
+// ============================================================
+// GATE DE SENHA
+// ============================================================
+function checkPassword() {
+  const val = document.getElementById('gate-pass').value;
+  if (val === APP_PASSWORD) {
+    document.getElementById('gate-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    sessionStorage.setItem('gate_ok', '1');
+    initApp();
+  } else {
+    document.getElementById('gate-error').style.display = 'block';
+  }
+}
+if (sessionStorage.getItem('gate_ok') === '1') {
+  document.getElementById('gate-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+}
+
+// ============================================================
+// ESTADO — carregado do localStorage ou dos dados padrão (data.js)
+// ============================================================
+let STATE = null;
+
+function defaultState() {
+  return {
+    cargos: CARGOS.map(c => ({
+      nome: c.nome, gerencia: c.gerencia, area: c.area, gestor: c.gestor,
+      missao: {...c.missao}, formacao: {...c.formacao}, experiencia: {...c.experiencia},
+      stakeholders: {...c.stakeholders}, erros_comuns: {...c.erros_comuns},
+      resultado6m: {...c.resultado6m},
+      entregas: parseEntregas(c.entregas.v, c.entregas.src, 'entrega'),
+      aceleradores: parseEntregas(c.aceleradores.v, c.aceleradores.src, 'acelerador'),
+      prontidao_criterio: {...c.prontidao_criterio},
+      conhecimentos: {...c.conhecimentos}, habilidades: {...c.habilidades}, experiencias_prat: {...c.experiencias_prat},
+      unidade: {v:"", src:"ia"}, colaborador: {v:"", src:"ia"}, data_inicio: {v:"", src:"ia"},
+      matriz: [
+        ...TRANSVERSAIS.map(it => ({...it, id: uid()})),
+        ...c.itens.map(it => ({...it, id: uid()}))
+      ]
+    }))
+  };
+}
+
+function parseEntregas(text, src, prefix) {
+  const parts = text.split(/\n/).map(s => s.replace(/^\d+\)\s*/, '').trim()).filter(Boolean);
+  return parts.map((p, i) => ({ id: prefix+(i+1), texto: p, src: src }));
+}
+
+let _uidCounter = 1;
+function uid() { return 'item_' + (_uidCounter++) + '_' + Math.random().toString(36).slice(2,7); }
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      STATE = JSON.parse(raw);
+      if (STATE && STATE.cargos && STATE.cargos.length === CARGOS.length) return;
+    }
+  } catch(e) {}
+  STATE = defaultState();
+  saveState(false);
+}
+
+let saveTimeout = null;
+function saveState(showIndicator = true) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE));
+    if (showIndicator) {
+      const ind = document.getElementById('save-indicator');
+      if (ind) {
+        ind.classList.add('show');
+        clearTimeout(saveTimeout);
+        saveTimeout = setTimeout(()=>ind.classList.remove('show'), 1500);
+      }
+    }
+  } catch(e) { console.error('Falha ao salvar', e); }
+}
+
+function resetAllData() {
+  if (!confirm('Isso vai apagar todas as edições feitas e restaurar os dados originais. Confirma?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  loadState();
+  render();
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(STATE, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'trilha_onboarding_manutencao_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (!imported.cargos) throw new Error('formato inválido');
+      STATE = imported;
+      saveState();
+      render();
+      alert('Dados importados com sucesso.');
+    } catch(err) {
+      alert('Não foi possível importar este arquivo. Verifique se é um JSON exportado por esta ferramenta.');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// ============================================================
+// NAVEGAÇÃO
+// ============================================================
+let currentCargo = 0;
+let currentSection = 0;
+
+function renderCargoTabs() {
+  const el = document.getElementById('cargo-tabs');
+  el.innerHTML = STATE.cargos.map((c,i) =>
+    `<div class="cargo-tab${i===currentCargo?' active':''}" onclick="selectCargo(${i})">${shortName(c.nome)}</div>`
+  ).join('');
+}
+function shortName(n) {
+  return n.replace('Engenheiro de Planejamento — Grandes Paradas','Eng. Planej. GP')
+          .replace('Engenheiro de Planejamento','Eng. Planejamento')
+          .replace('Especialista em Manutenção Preditiva','Esp. Preditiva')
+          .replace('Especialista em Manutenção Seletiva e Prescritiva','Esp. Seletiva')
+          .replace('Especialista de Manutenção (SGM / PCM Corporativo)','Esp. Manutenção (SGM)');
+}
+function selectCargo(i) { currentCargo = i; render(); }
+function selectSection(i) {
+  currentSection = i;
+  document.querySelectorAll('.section-tab').forEach((t,idx)=>t.classList.toggle('active', idx===i));
+  render();
+}
+
+// ============================================================
+// HELPERS DE FONTE / UI
+// ============================================================
+function srcTag(src) {
+  const map = { doc: ['DOC','src-doc','Formulário de descrição de cargo'], ref: ['REF','src-ref','Planilha Referências (Planilha1/Planilha2)'], ia: ['IA','src-ia','Criado/inferido — validar'] };
+  const [label, cls, title] = map[src] || ['?','',''];
+  return `<span class="source-tag ${cls}" title="${title}">${label}</span>`;
+}
+function ndots(n, max=5) {
+  let h='<div class="nivel-bar">';
+  for(let i=1;i<=max;i++) h+=`<div class="ndot${i<=n?' on':''}"></div>`;
+  return h+'</div>';
+}
+function badge(v) {
+  const m={'Alta':'b-alta','Média':'b-media','Baixa':'b-baixa','Sim':'b-sim','Não':'b-nao'};
+  return `<span class="badge ${m[v]||''}">${v}</span>`;
+}
+function escapeHtml(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+const LEGEND_HTML = `<div class="legend" id="legend-box" style="display:none">
+  <strong style="font-size:11px;color:#555">Legenda de fontes:</strong>
+  <div class="legend-item">${srcTag('doc')} Formulário de descrição de cargo</div>
+  <div class="legend-item">${srcTag('ref')} Planilha Referências (Planilha1 e Planilha2/Matriz de Capacitação)</div>
+  <div class="legend-item">${srcTag('ia')} Criado/inferido — necessita validação</div>
+</div>`;
+function toggleLegend() {
+  const b = document.getElementById('legend-box');
+  if (b) b.style.display = b.style.display === 'none' ? 'flex' : 'none';
+}
+
+// ============================================================
+// EDIÇÃO DE CAMPOS SIMPLES DO DIAGNÓSTICO
+// ============================================================
+function updateField(cargoIdx, field, value) {
+  STATE.cargos[cargoIdx][field].v = value;
+  saveState();
+}
+function fv(cargoIdx, field, label, multi=false) {
+  const obj = STATE.cargos[cargoIdx][field];
+  const hasV = obj.v && obj.v.trim();
+  return `<div class="field-row">
+    <div class="field-label">${label} ${srcTag(obj.src)}</div>
+    <div class="fv${hasV?'':' empty'}" contenteditable="true" style="${multi?'min-height:50px;white-space:pre-wrap':''}"
+      onblur="updateField(${cargoIdx},'${field}',this.innerText)">${hasV?escapeHtml(obj.v):'– a preencher –'}</div>
+  </div>`;
+}
+
+// ============================================================
+// ENTREGAS / ACELERADORES — listas editáveis com vínculo à Matriz
+// ============================================================
+function countLinked(cargo, listKey, itemId) {
+  return cargo.matriz.filter(m => m.vinculo === itemId).length;
+}
+function renderEntregaList(cargoIdx, listKey, label) {
+  const cargo = STATE.cargos[cargoIdx];
+  const list = cargo[listKey];
+  const rows = list.map((e,i) => {
+    const linked = cargo.matriz.filter(m => m.vinculo === e.id).length;
+    return `<div class="entrega-item">
+      <div class="fv" contenteditable="true" onblur="updateListItem(${cargoIdx},'${listKey}','${e.id}',this.innerText)">${escapeHtml(e.texto)}</div>
+      <span class="gap-pill ${linked>0?'has':'none'}" title="Itens da Matriz Mestre vinculados a este registro">${linked>0?linked+' item(ns) na Matriz':'⚠ sem item na Matriz'}</span>
+      <button class="del-btn" onclick="removeListItem(${cargoIdx},'${listKey}','${e.id}')" title="Remover">×</button>
+    </div>`;
+  }).join('');
+  return `<div class="field-row">
+    <div class="field-label">${label} ${srcTag(list[0]?list[0].src:'ia')}</div>
+    <div>${rows}
+      <button class="add-btn" onclick="addListItem(${cargoIdx},'${listKey}')" style="margin-top:4px"><span>+ Adicionar item</span></button>
+    </div>
+  </div>`;
+}
+function updateListItem(cargoIdx, listKey, itemId, value) {
+  const item = STATE.cargos[cargoIdx][listKey].find(e=>e.id===itemId);
+  if (item) item.texto = value;
+  saveState();
+}
+function removeListItem(cargoIdx, listKey, itemId) {
+  STATE.cargos[cargoIdx][listKey] = STATE.cargos[cargoIdx][listKey].filter(e=>e.id!==itemId);
+  saveState();
+  render();
+}
+function addListItem(cargoIdx, listKey) {
+  const list = STATE.cargos[cargoIdx][listKey];
+  const newId = listKey.slice(0,1) + (list.length+1) + '_' + uid();
+  list.push({ id: newId, texto: 'Novo item', src: 'ia' });
+  saveState();
+  render();
+}
+
+// ============================================================
+// DIAGNÓSTICO
+// ============================================================
+function renderDiagnostico(cargoIdx) {
+  const c = STATE.cargos[cargoIdx];
+  return LEGEND_HTML + `
+  <div class="notice">Campos marcados ${srcTag('ia')} foram criados/inferidos e precisam de validação. ${srcTag('doc')} = formulários de cargo. ${srcTag('ref')} = Planilha Referências. As entregas e aceleradores abaixo mostram quantos itens da <strong>Matriz Mestre</strong> (aba 2) já estão vinculados a cada um — isso ajuda a identificar lacunas de capacitação.</div>
+  <div class="card"><h2>Identificação</h2>
+    ${fv(cargoIdx,'gerencia','Gerência')}
+    ${fv(cargoIdx,'area','Área')}
+    ${fv(cargoIdx,'gestor','Cargo Gestor')}
+    ${fv(cargoIdx,'unidade','Unidade / Planta')}
+    ${fv(cargoIdx,'colaborador','Novo colaborador')}
+    ${fv(cargoIdx,'data_inicio','Data de início')}
+  </div>
+  <div class="card"><h2>Missão e formação</h2>
+    ${fv(cargoIdx,'missao','Missão do cargo', true)}
+    ${fv(cargoIdx,'formacao','Formação mínima')}
+    ${fv(cargoIdx,'experiencia','Experiência prévia')}
+  </div>
+  <div class="card"><h2>Stakeholders e riscos de onboarding</h2>
+    ${fv(cargoIdx,'stakeholders','Principais stakeholders', true)}
+    ${fv(cargoIdx,'erros_comuns','Erros comuns de quem entra na função', true)}
+  </div>
+  <div class="card"><h2>Resultado esperado e entregas (6 meses) <span class="muted">— informam a Matriz Mestre</span></h2>
+    ${fv(cargoIdx,'resultado6m','Resultado esperado em 6 meses', true)}
+    ${renderEntregaList(cargoIdx,'entregas','3 principais entregas')}
+    ${renderEntregaList(cargoIdx,'aceleradores','Aceleradores de performance')}
+    ${fv(cargoIdx,'prontidao_criterio','Como saberemos que está pronto?', true)}
+  </div>
+  <div class="card"><h2>Conhecimentos, habilidades e experiências críticos</h2>
+    ${fv(cargoIdx,'conhecimentos','Conhecimentos críticos', true)}
+    ${fv(cargoIdx,'habilidades','Habilidades críticas (técnicas)', true)}
+    ${fv(cargoIdx,'experiencias_prat','Experiências práticas necessárias', true)}
+  </div>`;
+}
+
+// ============================================================
+// MATRIZ MESTRE — única fonte editável
+// ============================================================
+function vinculoOptions(cargo, current) {
+  const opts = [{id:'', label:'— nenhum —'}];
+  cargo.entregas.forEach((e,i)=>opts.push({id:e.id, label:'Entrega '+(i+1)}));
+  cargo.aceleradores.forEach((a,i)=>opts.push({id:a.id, label:'Acelerador '+(i+1)}));
+  opts.push({id:'experiencia_pratica', label:'Experiência prática'});
+  opts.push({id:'prontidao', label:'Critério de prontidão'});
+  return opts.map(o=>`<option value="${o.id}" ${o.id===current?'selected':''}>${o.label}</option>`).join('');
+}
+
+function updateMatrizField(cargoIdx, itemId, field, value) {
+  const item = STATE.cargos[cargoIdx].matriz.find(m=>m.id===itemId);
+  if (!item) return;
+  if (field === 'prazo_dias') value = parseInt(value)||0;
+  if (field === 'esperado') value = Math.max(0,Math.min(5,parseInt(value)||0));
+  if (field === 'obrigatorio') value = value === 'true' || value === true;
+  item[field] = value;
+  saveState();
+  if (['prazo_dias','prioridade'].includes(field)) renderViewsIfActive();
+}
+function renderViewsIfActive() {
+  if ([2,3,4].includes(currentSection)) render();
+}
+
+function removeMatrizItem(cargoIdx, itemId) {
+  STATE.cargos[cargoIdx].matriz = STATE.cargos[cargoIdx].matriz.filter(m=>m.id!==itemId);
+  saveState();
+  render();
+}
+function addMatrizItem(cargoIdx) {
+  STATE.cargos[cargoIdx].matriz.push({
+    id: uid(), nome: 'Novo item', tipo: 'Conhecimento', categoria: 'Técnico-específico',
+    prioridade: 'Média', prazo_dias: 30, formato: 'A definir', carga: '—', obrigatorio: false,
+    responsavel: '', evidencia: '', esperado: 3, acao: '', fonte: 'ia', vinculo: null
+  });
+  saveState();
+  render();
+}
+
+function renderMatriz(cargoIdx) {
+  const c = STATE.cargos[cargoIdx];
+  const rows = c.matriz.map(it => `<tr>
+    <td><input class="cell-input" value="${escapeHtml(it.nome)}" onblur="updateMatrizField(${cargoIdx},'${it.id}','nome',this.value)"></td>
+    <td><select class="cell-select" onchange="updateMatrizField(${cargoIdx},'${it.id}','tipo',this.value)">
+      ${['Conhecimento','Habilidade','Comportamental'].map(t=>`<option ${it.tipo===t?'selected':''}>${t}</option>`).join('')}
+    </select></td>
+    <td><select class="cell-select" onchange="updateMatrizField(${cargoIdx},'${it.id}','prioridade',this.value)">
+      ${['Alta','Média','Baixa'].map(p=>`<option ${it.prioridade===p?'selected':''}>${p}</option>`).join('')}
+    </select></td>
+    <td><input type="number" class="cell-num" value="${it.prazo_dias}" onchange="updateMatrizField(${cargoIdx},'${it.id}','prazo_dias',this.value)"> dia(s)</td>
+    <td><input class="cell-input" value="${escapeHtml(it.formato)}" onblur="updateMatrizField(${cargoIdx},'${it.id}','formato',this.value)"></td>
+    <td><input class="cell-input" style="width:55px" value="${escapeHtml(it.carga)}" onblur="updateMatrizField(${cargoIdx},'${it.id}','carga',this.value)"></td>
+    <td style="text-align:center"><input type="checkbox" ${it.obrigatorio?'checked':''} onchange="updateMatrizField(${cargoIdx},'${it.id}','obrigatorio',this.checked)"></td>
+    <td>${ndots(it.esperado)}<input type="number" min="0" max="5" class="cell-num" style="width:40px;margin-top:3px" value="${it.esperado}" onchange="updateMatrizField(${cargoIdx},'${it.id}','esperado',this.value)"></td>
+    <td><input class="cell-input" value="${escapeHtml(it.responsavel||'')}" placeholder="– a definir –" onblur="updateMatrizField(${cargoIdx},'${it.id}','responsavel',this.value)"></td>
+    <td><div contenteditable="true" style="font-size:12px;min-height:20px" onblur="updateMatrizField(${cargoIdx},'${it.id}','acao',this.innerText)">${it.acao?escapeHtml(it.acao):'<span class="empty-td">– a preencher –</span>'}</div></td>
+    <td><div contenteditable="true" style="font-size:12px;min-height:20px" onblur="updateMatrizField(${cargoIdx},'${it.id}','evidencia',this.innerText)">${it.evidencia?escapeHtml(it.evidencia):'<span class="empty-td">– a preencher –</span>'}</div></td>
+    <td><select class="cell-select" onchange="updateMatrizField(${cargoIdx},'${it.id}','vinculo',this.value||null)">
+      ${vinculoOptions(c, it.vinculo)}
+    </select></td>
+    <td>${srcTag(it.fonte)}</td>
+    <td><button class="del-btn" onclick="removeMatrizItem(${cargoIdx},'${it.id}')" title="Remover">×</button></td>
+  </tr>`).join('');
+
+  return LEGEND_HTML + `
+  <div class="notice"><strong>Esta é a única tabela que importa.</strong> Trilha, Ramp-Up e Prontidão são geradas automaticamente a partir dela — editar nas views (abas 3, 4 e 5) também grava aqui. Nível esperado: 1=básico | 2=com apoio | 3=autonomia | 4=referência técnica | 5=especialista.</div>
+  <div class="card"><h2>Matriz Mestre ${srcTag('doc')}${srcTag('ref')}${srcTag('ia')}</h2>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr>
+        <th style="min-width:200px">Item</th><th>Tipo</th><th>Prioridade</th><th style="min-width:70px">Prazo</th>
+        <th style="min-width:110px">Formato</th><th>Carga</th><th>Obrig.</th><th style="min-width:90px">Nível esp.</th>
+        <th style="min-width:110px">Responsável</th><th style="min-width:160px">Ação de desenvolvimento</th><th style="min-width:140px">Evidência</th>
+        <th style="min-width:110px">Vínculo (Diagnóstico)</th><th>Fonte</th><th></th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    </div>
+    <button class="add-btn" onclick="addMatrizItem(${cargoIdx})">+ Adicionar item à Matriz</button>
+  </div>`;
+}
+
+// ============================================================
+// VIEWS DERIVADAS — Trilha, Ramp-Up, Prontidão (somente a partir da Matriz)
+// ============================================================
+function renderTrilha(cargoIdx) {
+  const c = STATE.cargos[cargoIdx];
+  const sorted = [...c.matriz].sort((a,b)=>a.prazo_dias-b.prazo_dias);
+  const rows = sorted.map(it => `<tr>
+    <td><input class="cell-input" value="${escapeHtml(it.nome)}" onblur="updateMatrizField(${cargoIdx},'${it.id}','nome',this.value)"> ${srcTag(it.fonte)}</td>
+    <td><select class="cell-select" onchange="updateMatrizField(${cargoIdx},'${it.id}','prioridade',this.value)">
+      ${['Alta','Média','Baixa'].map(p=>`<option ${it.prioridade===p?'selected':''}>${p}</option>`).join('')}
+    </select></td>
+    <td><input class="cell-input" value="${escapeHtml(it.formato)}" onblur="updateMatrizField(${cargoIdx},'${it.id}','formato',this.value)"></td>
+    <td><input class="cell-input" style="width:55px" value="${escapeHtml(it.carga)}" onblur="updateMatrizField(${cargoIdx},'${it.id}','carga',this.value)"></td>
+    <td style="text-align:center"><input type="checkbox" ${it.obrigatorio?'checked':''} onchange="updateMatrizField(${cargoIdx},'${it.id}','obrigatorio',this.checked)"></td>
+    <td><input type="number" class="cell-num" value="${it.prazo_dias}" onchange="updateMatrizField(${cargoIdx},'${it.id}','prazo_dias',this.value)"> dia(s)</td>
+    <td><button class="del-btn" onclick="removeMatrizItem(${cargoIdx},'${it.id}')">×</button></td>
+  </tr>`).join('');
+  return LEGEND_HTML + `
+  <div class="derived-flag">⚙ view gerada a partir da Matriz Mestre, ordenada por prazo — editar aqui atualiza a Matriz</div>
+  <div class="card"><h2>Trilha de Capacitação Formal</h2>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>Tema</th><th style="width:80px">Prioridade</th><th style="min-width:130px">Formato</th><th>Carga</th><th>Obrig.</th><th style="width:90px">Prazo</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    </div>
+    <button class="add-btn" onclick="addMatrizItem(${cargoIdx})">+ Adicionar treinamento</button>
+  </div>`;
+}
+
+function renderRampUp(cargoIdx) {
+  const c = STATE.cargos[cargoIdx];
+  const faixas = [
+    {label:'0–30 dias', min:0, max:30},
+    {label:'31–60 dias', min:31, max:60},
+    {label:'61–90 dias', min:61, max:90},
+    {label:'91–180 dias', min:91, max:180},
+  ];
+  const blocks = faixas.map(f => {
+    const its = c.matriz.filter(i=>i.prazo_dias>=f.min && i.prazo_dias<=f.max);
+    if (its.length===0) {
+      return `<div class="card"><h2>${f.label}</h2><p style="font-size:12px;color:#bbb;font-style:italic">Nenhum item da Matriz Mestre cai nesta faixa de prazo.</p></div>`;
+    }
+    const rows = its.map(i=>`<tr>
+      <td>${escapeHtml(i.nome)} ${srcTag(i.fonte)}</td>
+      <td>${escapeHtml(i.formato)}</td>
+      <td><input class="cell-input" value="${escapeHtml(i.responsavel||'')}" placeholder="– a definir –" onblur="updateMatrizField(${cargoIdx},'${i.id}','responsavel',this.value)"></td>
+      <td>${escapeHtml(i.evidencia||'– a preencher –')}</td>
+    </tr>`).join('');
+    return `<div class="card"><h2>${f.label}</h2>
+      <table>
+        <thead><tr><th>O que aprender</th><th style="width:140px">Como aprender</th><th style="width:140px">Responsável</th><th>Evidência</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+  }).join('');
+  return LEGEND_HTML + `
+  <div class="derived-flag">⚙ agrupamento automático por prazo da Matriz Mestre — mude o prazo de um item na Matriz para movê-lo de faixa</div>
+  ${blocks}`;
+}
+
+function renderProntidao(cargoIdx) {
+  const c = STATE.cargos[cargoIdx];
+  const criticos = c.matriz.filter(i=>i.prioridade==='Alta');
+  if (!c._notas) c._notas = {};
+  const pesoBase = criticos.length ? Math.round(100/criticos.length) : 0;
+  const rows = criticos.map((it,idx) => {
+    const nota = c._notas[it.id];
+    const aprovStatus = (nota===undefined||nota==='') ? '–' : (nota>=4 ? '<span class="badge b-sim">✓ Aprovado</span>' : '<span class="badge b-alta">✗ Pendente</span>');
+    return `<tr>
+      <td>${escapeHtml(it.nome)} ${srcTag(it.fonte)}</td>
+      <td style="text-align:center;font-weight:700">${pesoBase}%</td>
+      <td style="text-align:center"><input type="number" min="0" max="5" class="cell-num" value="${nota!==undefined?nota:''}" placeholder="0–5" onchange="updateProntNota(${cargoIdx},'${it.id}',this.value)"></td>
+      <td style="text-align:center" id="aprov-${it.id}">${aprovStatus}</td>
+      <td style="font-size:12px;color:#666;font-style:italic">${escapeHtml(it.evidencia||it.acao||'—')}</td>
+    </tr>`;
+  }).join('');
+  const allNotes = criticos.map(it=>c._notas[it.id]).filter(n=>n!==undefined && n!=='');
+  let resultadoGeral = '<span style="color:#888">–</span>';
+  if (allNotes.length === criticos.length && criticos.length>0) {
+    const allPass = criticos.every(it => { const n=c._notas[it.id]; return n!==undefined && n>=4; });
+    resultadoGeral = allPass ? '<span style="color:#2e7d32">✓ APROVADO</span>' : '<span style="color:#c62828">✗ PENDENTE</span>';
+  }
+  return LEGEND_HTML + `
+  <div class="derived-flag">⚙ critérios = itens de prioridade Alta na Matriz Mestre — nota final é manual (avaliação do gestor)</div>
+  <div class="notice">Critério de aprovação: <strong>nota ≥ 4 em todos os critérios</strong>. Se nenhum item Alta existir na Matriz, marque os itens relevantes como prioridade Alta na aba Matriz Mestre.</div>
+  <div class="card"><h2>Avaliação de Prontidão</h2>
+    <table>
+      <thead><tr><th>Critério (origem: Matriz, prioridade Alta)</th><th style="width:60px">Peso</th><th style="width:80px">Nota (0–5)</th><th style="width:110px">Aprovado?</th><th>Evidência / ação esperada</th></tr></thead>
+      <tbody id="pront-tbody">${rows || '<tr><td colspan=5 style="color:#bbb;font-style:italic">Nenhum item de prioridade Alta na Matriz Mestre deste cargo.</td></tr>'}</tbody>
+    </table>
+    <div style="margin-top:14px;padding:12px 14px;background:#f5f5f0;border-radius:6px;font-size:13px;display:flex;gap:24px;flex-wrap:wrap">
+      <span><strong>Data:</strong> <span contenteditable="true" style="min-width:110px;display:inline-block;border-bottom:1px solid #ccc;padding:0 4px">____/____/______</span></span>
+      <span><strong>Avaliador (gestor):</strong> <span contenteditable="true" style="min-width:160px;display:inline-block;border-bottom:1px solid #ccc;padding:0 4px">______________________</span></span>
+      <span><strong>Resultado geral:</strong> <span id="resultado-geral" style="font-weight:700">${resultadoGeral}</span></span>
+    </div>
+  </div>`;
+}
+function updateProntNota(cargoIdx, itemId, value) {
+  const c = STATE.cargos[cargoIdx];
+  if (!c._notas) c._notas = {};
+  c._notas[itemId] = value === '' ? undefined : parseInt(value);
+  saveState();
+  render();
+}
+
+// ============================================================
+// RENDER PRINCIPAL
+// ============================================================
+function render() {
+  renderCargoTabs();
+  const fns = [renderDiagnostico, renderMatriz, renderTrilha, renderRampUp, renderProntidao];
+  document.getElementById('main-content').innerHTML = fns[currentSection](currentCargo);
+}
+
+// ============================================================
+// IMPRESSÃO CONSOLIDADA — todos os cargos, todas as abas, 1 PDF
+// ============================================================
+function buildPrintBlock(cargoIdx) {
+  const c = STATE.cargos[cargoIdx];
+  const sections = [
+    {title:'1 · Diagnóstico', html: renderDiagnostico(cargoIdx)},
+    {title:'2 · Matriz Mestre', html: renderMatriz(cargoIdx)},
+    {title:'3 · Trilha de Capacitação', html: renderTrilha(cargoIdx)},
+    {title:'4 · Plano Ramp-Up', html: renderRampUp(cargoIdx)},
+    {title:'5 · Avaliação de Prontidão', html: renderProntidao(cargoIdx)},
+  ];
+  return `<div class="print-cargo-block">
+    <h1 style="font-size:18px;color:#1a2e52;margin-bottom:14px;border-bottom:2px solid #1a2e52;padding-bottom:8px">${escapeHtml(c.nome)}</h1>
+    ${sections.map(s=>`<h2 style="font-size:14px;color:#1a2e52;margin:16px 0 8px">${s.title}</h2>${s.html}`).join('')}
+  </div>`;
+}
+function printAll() {
+  const container = document.getElementById('print-content');
+  container.innerHTML = STATE.cargos.map((_,i)=>buildPrintBlock(i)).join('');
+  setTimeout(()=>{ window.print(); }, 150);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function initApp() {
+  loadState();
+  render();
+}
+if (sessionStorage.getItem('gate_ok') === '1') initApp();
+
+</script>
+</body>
+</html>
